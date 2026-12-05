@@ -11,8 +11,8 @@ PORT = 5003
 
 DB = {
     "host": "localhost",
-    "user": "",
-    "password": "",
+    "user": "patient_service",
+    "password": "soa_assignment_1",
     "database": "clinic_system",
 }
 
