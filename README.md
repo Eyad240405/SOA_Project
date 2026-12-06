@@ -1,8 +1,10 @@
 # SOA_Project
-Alaa Fathy-20231025 (database+notificarion service)
+Alaa Fathy-20231025
 Habiba Fadl-20240807
 Abdullah Ibrahim-20230223
 Nour Mohamed-20240813
+Eyad Mohamed-20230075
+Ahmed Waleed-20230039
 
 ## Run
 Work As mysql-connector-python وكتابة SQL يدوية عبر schema.sql وsample_data.sql
