@@ -323,6 +323,90 @@ def create_invoice():
     return jsonify(invoice_to_json(row)), 201
 
 
+@app.route("/api/billing/invoices/<int:appointment_id>", methods=["GET"])
+def get_invoice(appointment_id):
+    try:
+        conn=get_connection()
+    except mysql.connector.Error:
+        return err(
+            "SERVICE_UNAVAILABLE",
+            f"{SERVICE} database is unavailable",
+            503
+        )
+    try:
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute(
+            "SELECT * FROM invoices WHERE appointment_id = %s",
+            (appointment_id,)
+        )
+        row = cursor.fetchone()
+        cursor.close()
+    except mysql.connector.Error:
+        return err(
+            "SERVICE_UNAVAILABLE",
+            f"{SERVICE} database is unavailable",
+            503
+        )
+    finally:
+        conn.close()
+    if row is None:
+        return err(
+            "NOT_FOUND",
+            f"Invoice for appointment {appointment_id} not found",
+            404
+        )
+    return jsonify(invoice_to_json(row)), 200
+
+
+@app.route("/api/billing/invoices/<int:appointment_id>/cancel", methods=["PUT"])
+def cancel_invoice(appointment_id):
+    try:
+        conn=get_connection()
+    except mysql.connector.Error:
+        return err(
+            "SERVICE_UNAVAILABLE",
+            f"{SERVICE} database is unavailable",
+            503
+        )
+    try:
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute(
+            "UPDATE invoices SET status = 'CANCELLED' "
+            "WHERE appointment_id = %s AND status = 'ISSUED'",
+            (appointment_id,)
+        )
+        conn.commit()
+        changed = cursor.rowcount
+        cursor.execute(
+            "SELECT * FROM invoices WHERE appointment_id = %s",
+            (appointment_id,)
+        )
+        row = cursor.fetchone()
+        cursor.close()
+    except mysql.connector.Error:
+        return err(
+            "SERVICE_UNAVAILABLE",
+            f"{SERVICE} database is unavailable",
+            503
+        )
+    finally:
+        conn.close()
+
+    if changed==0:
+        if row is None:
+            return err(
+                "NOT_FOUND",
+                f"Invoice for appointment {appointment_id} not found",
+                404
+            )
+        return err(
+            "INVALID_STATUS",
+            f"Invoice for appointment {appointment_id} is already cancelled",
+            409
+        )
+    return jsonify(invoice_to_json(row)), 200
+
+
 @app.errorhandler(HTTPException)
 def handle_http(e):
     code = {
