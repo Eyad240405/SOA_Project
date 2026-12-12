@@ -7,8 +7,8 @@ LOYALTY_DISCOUNT_PERCENT = .1
 PORT = 5005
 DB = {
     "host": "localhost",
-    "user": "",
-    "password": "",
+    "user": "root",
+    "password": "Alaa26/7#",
     "database": "clinic_system",
 }
 
