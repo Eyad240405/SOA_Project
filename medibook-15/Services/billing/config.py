@@ -11,17 +11,17 @@ PORT = 5003
 
 DB = {
     "host": "localhost",
-    "user": "patient_service",
-    "password": "soa_assignment_1",
+    "user": "clinic_user",
+    "password": "habiba@mahmoud45",
     "database": "clinic_system",
 }
 
 SERVICES = {
-    "appointment": "http://localhost:5001",
-    "doctor": "http://localhost:5002",
-    "billing": "http://localhost:5003",
-    "patient": "http://localhost:5004",
-    "notification": "http://localhost:5005",
+    "appointment": "http://127.0.0.1:5001",
+    "doctor": "http://127.0.0.1:5002",
+    "billing": "http://127.0.0.1:5003",
+    "patient": "http://127.0.0.1:5004",
+    "notification": "http://127.0.0.1:5005",
 }
 
 REQUEST_TIMEOUT = 3

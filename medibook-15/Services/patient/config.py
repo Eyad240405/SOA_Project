@@ -3,9 +3,9 @@ PORT = 5004
 
 DB_CONFIG = {
     "host": "localhost",
-    "user": "patient_service",
-    "password": "soa_assignment_1",
+    "user": "",
+    "password": "",
     "database": "clinic_system",
 }
 
-BILLING_URL = "http://localhost:5003"
+BILLING_URL = "http://127.0.0.1:5003"
