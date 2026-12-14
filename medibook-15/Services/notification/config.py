@@ -1,4 +1,4 @@
-T=15
+﻿T=15
 CLINIC_NAME = f"MediBook-{T}"
 BOOKING_FEE = 20 + T
 LOYALTY_THRESHOLD = 3 + (T % 3)
@@ -7,7 +7,7 @@ LOYALTY_DISCOUNT_PERCENT = .1
 PORT = 5005
 DB = {
     "host": "localhost",
-    "user": "",
+    "user": "clinic_user",
     "password": "",
     "database": "clinic_system",
 }
@@ -21,3 +21,4 @@ SERVICES = {
 }
 
 REQUEST_TIMEOUT = 3
+

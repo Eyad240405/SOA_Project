@@ -1,4 +1,4 @@
-T = 15
+﻿T = 15
 
 CLINIC_NAME = f"MediBook-{T}"
 
@@ -11,7 +11,7 @@ PORT = 5001
 
 DB = {
     "host": "localhost",
-    "user": "",
+    "user": "clinic_user",
     "password": "",
     "database": "clinic_system",
 }
@@ -25,3 +25,4 @@ SERVICES = {
 }
 
 REQUEST_TIMEOUT = 3
+

@@ -1,9 +1,9 @@
-T = 15
+﻿T = 15
 PORT = 5004
 
 DB_CONFIG = {
     "host": "localhost",
-    "user": "",
+    "user": "clinic_user",
     "password": "",
     "database": "clinic_system",
 }
