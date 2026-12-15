@@ -3,7 +3,7 @@ import requests
 import mysql.connector
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask import Flask, request, jsonify
-from config import PORT, DB_CONFIG, BILLING_URL
+from config import PORT, DB_CONFIG, BILLING_URL,APPOINTMENT_URL
 
 
 
@@ -189,6 +189,40 @@ def add_visit(patient_id):
         return error_response("NOT_FOUND", f"Patient {patient_id} not found", 404)
 
     return jsonify({"patient_id": patient_id, "message": "Visit recorded"}), 200
+
+
+@app.route("/api/patients/<int:patient_id>/appointments", methods=["GET"])
+def get_patient_with_appointments(patient_id):
+    conn = get_db()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        cursor.execute(
+            "SELECT patient_id, name, email, phone, insurance_plan_code, completed_visits "
+            "FROM patients WHERE patient_id = %s",
+            (patient_id,),
+        )
+        patient = cursor.fetchone()
+    finally:
+        cursor.close()
+        conn.close()
+
+    if patient is None:
+        return error_response("NOT_FOUND", f"Patient {patient_id} not found", 404)
+
+    try:
+        resp = requests.get(
+            f"{APPOINTMENT_URL}/api/appointments",
+            params={"patient_id": patient_id},
+            timeout=3,
+        )
+        if resp.status_code != 200:
+            return error_response("SERVICE_UNAVAILABLE", "Appointment service returned an error", 503)
+        appointments = resp.json()
+    except (requests.exceptions.RequestException, ValueError):
+        return error_response("SERVICE_UNAVAILABLE", "Appointment service is unavailable", 503)
+
+    patient["appointments"] = appointments
+    return jsonify(patient), 200
 
 
 if __name__ == "__main__":
