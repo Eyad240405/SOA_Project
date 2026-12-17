@@ -160,7 +160,12 @@ def list_by_doctor(doctor_id_str, date_str):
             pid = r["patient_id"]
             if pid not in patient_names:
                 p_resp = requests.get(f"{patient_url}/api/patients/{pid}", timeout=timeout)
-                patient_names[pid] = p_resp.json().get("name", "") if p_resp.status_code == 200 else ""
+                if p_resp.status_code == 404:
+                    patient_names[pid] = ""
+                elif p_resp.status_code != 200:
+                    return err("SERVICE_UNAVAILABLE", "Patient service error", 503)
+                else:
+                    patient_names[pid] = p_resp.json().get("name", "")
 
             item = format_appointment(r)
             item["patient_name"] = patient_names[pid]
