@@ -90,6 +90,15 @@ def get_appointment(appointment_id):
 
 @app.route("/api/appointments", methods=["GET"])
 def get_patient_appointments():
+    # --- F1: doctor branch (added) ---
+    if not request.args.get("doctor_id") and not request.args.get("patient_id"):
+        return err("VALIDATION_ERROR", "patient_id or doctor_id is required", 400)
+    if request.args.get("doctor_id") and request.args.get("patient_id"):
+        return err("VALIDATION_ERROR", "send either patient_id or doctor_id, not both", 400)
+    if request.args.get("doctor_id"):
+        return list_by_doctor(request.args.get("doctor_id"), request.args.get("date"))
+    # --- end F1 ---
+
     patient_id_str = request.args.get("patient_id")
     if not patient_id_str or not patient_id_str.isdigit() or int(patient_id_str) <= 0:
         return err("VALIDATION_ERROR", "Valid positive integer patient_id is required", 400)
@@ -106,6 +115,63 @@ def get_patient_appointments():
     finally:
         cursor.close()
         conn.close()
+
+
+def list_by_doctor(doctor_id_str, date_str):
+    if not doctor_id_str.isdigit() or int(doctor_id_str) <= 0:
+        return err("VALIDATION_ERROR", "doctor_id must be a positive integer", 400)
+
+    if date_str:
+        try:
+            datetime.strptime(date_str, "%Y-%m-%d")
+        except ValueError:
+            return err("VALIDATION_ERROR", "date must be YYYY-MM-DD", 400)
+
+    conn = get_db()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        cursor.execute(
+            "SELECT * FROM appointments WHERE doctor_id = %s",
+            (int(doctor_id_str),),
+        )
+        rows = cursor.fetchall()
+    finally:
+        cursor.close()
+        conn.close()
+
+    timeout = config.REQUEST_TIMEOUT
+    doctor_url = config.SERVICES["doctor"]
+    patient_url = config.SERVICES["patient"]
+    patient_names = {}
+    result = []
+
+    try:
+        for r in rows:
+            s_resp = requests.get(f"{doctor_url}/api/slots/{r['slot_id']}", timeout=timeout)
+            if s_resp.status_code == 404:
+                continue
+            if s_resp.status_code != 200:
+                return err("SERVICE_UNAVAILABLE", "Doctor service error", 503)
+            slot = s_resp.json()
+
+            if date_str and slot.get("slot_date") != date_str:
+                continue
+
+            pid = r["patient_id"]
+            if pid not in patient_names:
+                p_resp = requests.get(f"{patient_url}/api/patients/{pid}", timeout=timeout)
+                patient_names[pid] = p_resp.json().get("name", "") if p_resp.status_code == 200 else ""
+
+            item = format_appointment(r)
+            item["patient_name"] = patient_names[pid]
+            item["slot_date"] = slot.get("slot_date")
+            item["start_time"] = slot.get("start_time")
+            result.append(item)
+    except requests.exceptions.RequestException:
+        return err("SERVICE_UNAVAILABLE", "A dependent service is unavailable", 503)
+
+    result.sort(key=lambda x: (x["slot_date"] or "", x["start_time"] or ""))
+    return jsonify(result), 200
 
 
 def is_positive_int(val):
@@ -480,77 +546,6 @@ def complete_appointment(appointment_id):
         cursor.close()
         conn.close()
 
-
-
-@app.before_request
-def f1_doctor_appointments():
-    # Only handle: GET /api/appointments?doctor_id=..&date=..  (no patient_id)
-    if request.method != "GET" or request.path != "/api/appointments":
-        return None
-    if not request.args.get("patient_id") and not request.args.get("doctor_id"):
-        return err("VALIDATION_ERROR", "patient_id or doctor_id is required", 400)
-    if request.args.get("patient_id") and request.args.get("doctor_id"):
-        return err("VALIDATION_ERROR", "send either patient_id or doctor_id, not both", 400)
-    if request.args.get("patient_id") or not request.args.get("doctor_id"):
-        return None  # let the existing route handle it
-
-    doctor_id_str = request.args.get("doctor_id")
-    date_str = request.args.get("date")
-
-    if not doctor_id_str.isdigit() or int(doctor_id_str) <= 0:
-        return err("VALIDATION_ERROR", "doctor_id must be a positive integer", 400)
-
-    if date_str:
-        try:
-            datetime.strptime(date_str, "%Y-%m-%d")
-        except ValueError:
-            return err("VALIDATION_ERROR", "date must be YYYY-MM-DD", 400)
-
-    conn = get_db()
-    cursor = conn.cursor(dictionary=True)
-    try:
-        cursor.execute(
-            "SELECT * FROM appointments WHERE doctor_id = %s",
-            (int(doctor_id_str),),
-        )
-        rows = cursor.fetchall()
-    finally:
-        cursor.close()
-        conn.close()
-
-    timeout = config.REQUEST_TIMEOUT
-    doctor_url = config.SERVICES["doctor"]
-    patient_url = config.SERVICES["patient"]
-    patient_names = {}
-    result = []
-
-    try:
-        for r in rows:
-            s_resp = requests.get(f"{doctor_url}/api/slots/{r['slot_id']}", timeout=timeout)
-            if s_resp.status_code == 404:
-                continue
-            if s_resp.status_code != 200:
-                return err("SERVICE_UNAVAILABLE", "Doctor service error", 503)
-            slot = s_resp.json()
-
-            if date_str and slot.get("slot_date") != date_str:
-                continue
-
-            pid = r["patient_id"]
-            if pid not in patient_names:
-                p_resp = requests.get(f"{patient_url}/api/patients/{pid}", timeout=timeout)
-                patient_names[pid] = p_resp.json().get("name", "") if p_resp.status_code == 200 else ""
-
-            item = format_appointment(r)
-            item["patient_name"] = patient_names[pid]
-            item["slot_date"] = slot.get("slot_date")
-            item["start_time"] = slot.get("start_time")
-            result.append(item)
-    except requests.exceptions.RequestException:
-        return err("SERVICE_UNAVAILABLE", "A dependent service is unavailable", 503)
-
-    result.sort(key=lambda x: (x["slot_date"] or "", x["start_time"] or ""))
-    return jsonify(result), 200
 
 if __name__ == "__main__":
     app.run(port=config.PORT, debug=False)
