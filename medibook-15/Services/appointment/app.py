@@ -17,6 +17,21 @@ def get_db():
     return mysql.connector.connect(**config.DB)
 
 
+def revert_status(appointment_id, from_status, to_status):
+    """Compensation helper: move an appointment back (only if it is still in from_status)."""
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            "UPDATE appointments SET status = %s WHERE appointment_id = %s AND status = %s",
+            (to_status, appointment_id, from_status),
+        )
+        conn.commit()
+    finally:
+        cur.close()
+        conn.close()
+
+
 def format_appointment(row):
     return {
         "appointment_id": row["appointment_id"],
@@ -324,15 +339,44 @@ def cancel_appointment(appointment_id):
             rollback_conn.close()
         return err("SERVICE_UNAVAILABLE", "Doctor service is unavailable", 503)
 
+    billing_ok = True
     try:
         b_resp = requests.put(
             f"{billing_url}/api/billing/invoices/{appointment_id}/cancel",
             timeout=timeout,
         )
         if b_resp.status_code not in (200, 404, 409):
-            return err("SERVICE_UNAVAILABLE", "Billing service failed to cancel invoice", 503)
+            billing_ok = False
     except requests.exceptions.RequestException:
-        return err("SERVICE_UNAVAILABLE", "Billing service is unavailable", 503)
+        billing_ok = False
+
+    if not billing_ok:
+        # Compensation: undo step 3 (re-reserve the slot) and step 2 (status back to CONFIRMED),
+        # so a failed cancel leaves appointment, slot and invoice consistent.
+        slot_restored = False
+        try:
+            back = requests.put(
+                f"{doctor_url}/api/slots/{appointment['slot_id']}/reserve",
+                timeout=timeout,
+            )
+            slot_restored = back.status_code == 200
+        except requests.exceptions.RequestException:
+            slot_restored = False
+
+        if slot_restored:
+            revert_status(appointment_id, "CANCELLED", "CONFIRMED")
+            return err(
+                "SERVICE_UNAVAILABLE",
+                "Billing service is unavailable; the appointment was not cancelled",
+                503,
+            )
+        # Rare: the slot could not be taken back (someone else booked it, or Doctor is down).
+        # Re-confirming would risk a double booking, so the cancellation stands.
+        return err(
+            "SERVICE_UNAVAILABLE",
+            "Billing service is unavailable; the invoice must be cancelled later",
+            503,
+        )
 
     try:
         requests.post(
