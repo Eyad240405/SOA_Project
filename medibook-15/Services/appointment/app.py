@@ -261,6 +261,180 @@ def book_appointment():
         },
         "notification": notif_status,
     }), 201
+@app.route("/api/appointments/<int:appointment_id>/cancel", methods=["PUT"])
+def cancel_appointment(appointment_id):
+    timeout = config.REQUEST_TIMEOUT
+    doctor_url = config.SERVICES["doctor"]
+    billing_url = config.SERVICES["billing"]
+    notif_url = config.SERVICES["notification"]
+
+    conn = get_db()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        cursor.execute("SELECT * FROM appointments WHERE appointment_id = %s", (appointment_id,))
+        appointment = cursor.fetchone()
+        if not appointment:
+            return err("NOT_FOUND", f"Appointment {appointment_id} not found", 404)
+        if appointment["status"] != "CONFIRMED":
+            return err("INVALID_STATUS", "Only CONFIRMED appointments can be cancelled", 409)
+
+        cursor2 = conn.cursor()
+        cursor2.execute(
+            "UPDATE appointments SET status = 'CANCELLED' WHERE appointment_id = %s AND status = 'CONFIRMED'",
+            (appointment_id,),
+        )
+        conn.commit()
+        if cursor2.rowcount == 0:
+            cursor2.close()
+            return err("INVALID_STATUS", "Only CONFIRMED appointments can be cancelled", 409)
+        cursor2.close()
+    finally:
+        cursor.close()
+        conn.close()
+
+    try:
+        rel_resp = requests.put(
+            f"{doctor_url}/api/slots/{appointment['slot_id']}/release",
+            timeout=timeout,
+        )
+        if rel_resp.status_code != 200:
+            rollback_conn = get_db()
+            rollback_cursor = rollback_conn.cursor()
+            try:
+                rollback_cursor.execute(
+                    "UPDATE appointments SET status = 'CONFIRMED' WHERE appointment_id = %s AND status = 'CANCELLED'",
+                    (appointment_id,),
+                )
+                rollback_conn.commit()
+            finally:
+                rollback_cursor.close()
+                rollback_conn.close()
+            return err("SERVICE_UNAVAILABLE", "Doctor service failed to release slot", 503)
+    except requests.exceptions.RequestException:
+        rollback_conn = get_db()
+        rollback_cursor = rollback_conn.cursor()
+        try:
+            rollback_cursor.execute(
+                "UPDATE appointments SET status = 'CONFIRMED' WHERE appointment_id = %s AND status = 'CANCELLED'",
+                (appointment_id,),
+            )
+            rollback_conn.commit()
+        finally:
+            rollback_cursor.close()
+            rollback_conn.close()
+        return err("SERVICE_UNAVAILABLE", "Doctor service is unavailable", 503)
+
+    try:
+        b_resp = requests.put(
+            f"{billing_url}/api/billing/invoices/{appointment_id}/cancel",
+            timeout=timeout,
+        )
+        if b_resp.status_code not in (200, 404, 409):
+            return err("SERVICE_UNAVAILABLE", "Billing service failed to cancel invoice", 503)
+    except requests.exceptions.RequestException:
+        return err("SERVICE_UNAVAILABLE", "Billing service is unavailable", 503)
+
+    try:
+        requests.post(
+            f"{notif_url}/api/notifications/send",
+            json={"appointment_id": appointment_id, "type": "CANCELLED"},
+            timeout=timeout,
+        )
+    except requests.exceptions.RequestException:
+        pass
+
+    conn = get_db()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        cursor.execute("SELECT * FROM appointments WHERE appointment_id = %s", (appointment_id,))
+        row = cursor.fetchone()
+        return jsonify(format_appointment(row)), 200
+    finally:
+        cursor.close()
+        conn.close()
+
+
+@app.route("/api/appointments/<int:appointment_id>/complete", methods=["PUT"])
+def complete_appointment(appointment_id):
+    timeout = config.REQUEST_TIMEOUT
+    patient_url = config.SERVICES["patient"]
+    notif_url = config.SERVICES["notification"]
+
+    conn = get_db()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        cursor.execute("SELECT * FROM appointments WHERE appointment_id = %s", (appointment_id,))
+        appointment = cursor.fetchone()
+        if not appointment:
+            return err("NOT_FOUND", f"Appointment {appointment_id} not found", 404)
+        if appointment["status"] != "CONFIRMED":
+            return err("INVALID_STATUS", "Only CONFIRMED appointments can be completed", 409)
+
+        cursor2 = conn.cursor()
+        cursor2.execute(
+            "UPDATE appointments SET status = 'COMPLETED' WHERE appointment_id = %s AND status = 'CONFIRMED'",
+            (appointment_id,),
+        )
+        conn.commit()
+        if cursor2.rowcount == 0:
+            cursor2.close()
+            return err("INVALID_STATUS", "Only CONFIRMED appointments can be completed", 409)
+        cursor2.close()
+    finally:
+        cursor.close()
+        conn.close()
+
+    try:
+        v_resp = requests.put(
+            f"{patient_url}/api/patients/{appointment['patient_id']}/visits",
+            timeout=timeout,
+        )
+        if v_resp.status_code != 200:
+            rollback_conn = get_db()
+            rollback_cursor = rollback_conn.cursor()
+            try:
+                rollback_cursor.execute(
+                    "UPDATE appointments SET status = 'CONFIRMED' WHERE appointment_id = %s AND status = 'COMPLETED'",
+                    (appointment_id,),
+                )
+                rollback_conn.commit()
+            finally:
+                rollback_cursor.close()
+                rollback_conn.close()
+            return err("SERVICE_UNAVAILABLE", "Patient service failed to record visit", 503)
+    except requests.exceptions.RequestException:
+        rollback_conn = get_db()
+        rollback_cursor = rollback_conn.cursor()
+        try:
+            rollback_cursor.execute(
+                "UPDATE appointments SET status = 'CONFIRMED' WHERE appointment_id = %s AND status = 'COMPLETED'",
+                (appointment_id,),
+            )
+            rollback_conn.commit()
+        finally:
+            rollback_cursor.close()
+            rollback_conn.close()
+        return err("SERVICE_UNAVAILABLE", "Patient service is unavailable", 503)
+
+    try:
+        requests.post(
+            f"{notif_url}/api/notifications/send",
+            json={"appointment_id": appointment_id, "type": "COMPLETED"},
+            timeout=timeout,
+        )
+    except requests.exceptions.RequestException:
+        pass
+
+    conn = get_db()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        cursor.execute("SELECT * FROM appointments WHERE appointment_id = %s", (appointment_id,))
+        row = cursor.fetchone()
+        return jsonify(format_appointment(row)), 200
+    finally:
+        cursor.close()
+        conn.close()
+
 
 if __name__ == "__main__":
     app.run(port=config.PORT, debug=False)
