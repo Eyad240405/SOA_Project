@@ -38,10 +38,7 @@ public class DoctorServlet extends HttpServlet {
 
         ApiResponse doctorsResp = ApiClient.get(doctorsUrl);
         if (!doctorsResp.is2xx()) {
-            req.setAttribute("errorMessage", extractErrorMessage(doctorsResp.body(), doctorsResp.statusCode()));
-            req.setAttribute("doctors", List.of());
-            req.setAttribute("specialty", specialty);
-            req.getRequestDispatcher("/doctors.jsp").forward(req, resp);
+            forwardError(req, resp, extractErrorMessage(doctorsResp.body(), doctorsResp.statusCode()));
             return;
         }
 
@@ -59,9 +56,7 @@ public class DoctorServlet extends HttpServlet {
                 doctors.add(doc);
             }
         } catch (JSONException e) {
-            req.setAttribute("errorMessage", "Invalid doctors response format from Doctor service.");
-            req.setAttribute("doctors", List.of());
-            req.getRequestDispatcher("/doctors.jsp").forward(req, resp);
+            forwardError(req, resp, "Invalid doctors response format from Doctor service.");
             return;
         }
 
@@ -79,8 +74,8 @@ public class DoctorServlet extends HttpServlet {
 
             ApiResponse slotsResp = ApiClient.get(slotsUrl);
             if (!slotsResp.is2xx()) {
-                req.setAttribute("slotErrorMessage", extractErrorMessage(slotsResp.body(), slotsResp.statusCode()));
-                req.setAttribute("slots", List.of());
+                forwardError(req, resp, extractErrorMessage(slotsResp.body(), slotsResp.statusCode()));
+                return;
             } else {
                 List<Map<String, Object>> slots = new ArrayList<>();
                 try {
@@ -97,8 +92,8 @@ public class DoctorServlet extends HttpServlet {
                     }
                     req.setAttribute("slots", slots);
                 } catch (JSONException e) {
-                    req.setAttribute("slotErrorMessage", "Invalid slots response format from Doctor service.");
-                    req.setAttribute("slots", List.of());
+                    forwardError(req, resp, "Invalid slots response format from Doctor service.");
+                    return;
                 }
             }
         }
@@ -125,5 +120,11 @@ public class DoctorServlet extends HttpServlet {
 
     private static String trimOrEmpty(String val) {
         return val == null ? "" : val.trim();
+    }
+
+    private void forwardError(HttpServletRequest req, HttpServletResponse resp, String message)
+            throws ServletException, IOException {
+        req.setAttribute("errorMessage", message);
+        req.getRequestDispatcher("/error.jsp").forward(req, resp);
     }
 }

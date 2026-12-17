@@ -172,7 +172,7 @@ def list_by_doctor(doctor_id_str, date_str):
             item["slot_date"] = slot.get("slot_date")
             item["start_time"] = slot.get("start_time")
             result.append(item)
-    except requests.exceptions.RequestException:
+    except (requests.exceptions.RequestException, ValueError):
         return err("SERVICE_UNAVAILABLE", "A dependent service is unavailable", 503)
 
     result.sort(key=lambda x: (x["slot_date"] or "", x["start_time"] or ""))
@@ -284,10 +284,14 @@ def book_appointment():
         billing_failed = True
 
     if billing_failed:
+        slot_released = False
         try:
-            requests.put(f"{doctor_url}/api/slots/{slot_id}/release", timeout=timeout)
+            release_resp = requests.put(
+                f"{doctor_url}/api/slots/{slot_id}/release", timeout=timeout
+            )
+            slot_released = release_resp.status_code == 200
         except requests.exceptions.RequestException:
-            pass
+            slot_released = False
 
         try:
             requests.put(f"{billing_url}/api/billing/invoices/{appointment_id}/cancel", timeout=timeout)
@@ -303,7 +307,13 @@ def book_appointment():
             comp_cursor.close()
             comp_conn.close()
 
-        return err("SERVICE_UNAVAILABLE", "Billing service failed; booking rolled back", 503)
+        if slot_released:
+            return err("SERVICE_UNAVAILABLE", "Billing service failed; booking was compensated", 503)
+        return err(
+            "SERVICE_UNAVAILABLE",
+            "Billing service failed and the reserved slot could not be released; manual recovery is required",
+            503,
+        )
 
    
     notif_status = "SENT"
@@ -417,8 +427,7 @@ def cancel_appointment(appointment_id):
             f"{billing_url}/api/billing/invoices/{appointment_id}/cancel",
             timeout=timeout,
         )
-        if b_resp.status_code not in (200, 404, 409):
-            billing_ok = False
+        billing_ok = b_resp.status_code == 200
     except requests.exceptions.RequestException:
         billing_ok = False
 

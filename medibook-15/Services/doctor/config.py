@@ -1,4 +1,6 @@
-﻿TEAM_NUMBER=15
+import os
+
+TEAM_NUMBER=15
 CLINIC_NAME=f"MediBook-{TEAM_NUMBER}"
 SERVICE_NAME="doctor"
 PORT=5002
@@ -6,7 +8,7 @@ DB_CONFIG={
     "host":"localhost",
     "port":3306,
     "user":"clinic_user",
-    "password":"",
+    "password": os.environ.get("MEDIBOOK_DB_PASSWORD", ""),
     "database":"clinic_system",
 }
 

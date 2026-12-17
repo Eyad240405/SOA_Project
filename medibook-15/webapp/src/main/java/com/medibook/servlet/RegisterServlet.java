@@ -68,11 +68,7 @@ public class RegisterServlet extends HttpServlet {
         }
 
         req.setAttribute("errorMessage", extractErrorMessage(apiResp.body(), apiResp.statusCode()));
-        req.setAttribute("name", name);
-        req.setAttribute("email", email);
-        req.setAttribute("phone", phone);
-        req.setAttribute("insurance_plan_code", planCode);
-        req.getRequestDispatcher("/register.jsp").forward(req, resp);
+        req.getRequestDispatcher("/error.jsp").forward(req, resp);
     }
 
     private static String extractErrorMessage(String body, int statusCode) {

@@ -1,4 +1,6 @@
-﻿T = 15
+import os
+
+T = 15
 
 CLINIC_NAME = f"MediBook-{T}"
 
@@ -12,7 +14,7 @@ PORT = 5003
 DB = {
     "host": "localhost",
     "user": "clinic_user",
-    "password": "",
+    "password": os.environ.get("MEDIBOOK_DB_PASSWORD", ""),
     "database": "clinic_system",
 }
 

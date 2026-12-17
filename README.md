@@ -21,6 +21,8 @@
 - Apache Tomcat for deployment.
 - Postman for API testing.
 
+The services use the official project approach: `mysql-connector-python` with hand-written, parameterized SQL. They do not use SQLAlchemy migrations.
+
 ## Project Structure
 
 ```text
@@ -52,7 +54,7 @@ medibook-15/
 
 - Python
 - MySQL / MariaDB
-- Java JDK 21
+- Java JDK 17 or later (the web app compiles for Java 17)
 - Apache Maven
 - Apache Tomcat 10.1
 
@@ -62,28 +64,30 @@ medibook-15/
 2. Execute the database schema:
 
 ```sql
-SOURCE DataBase/Schema.sql;
+SOURCE medibook-15/DataBase/Schema.sql;
 ```
 
 3. Insert the sample data:
 
 ```sql
-SOURCE DataBase/sampledata.sql;
+SOURCE medibook-15/DataBase/sampledata.sql;
 ```
 
-4. Update the database connection settings in the service configuration files to match your local MySQL username and password.
+4. Set the database password in the terminal before starting the services. All five services read the same `MEDIBOOK_DB_PASSWORD` environment variable:
+
+```powershell
+$env:MEDIBOOK_DB_PASSWORD = "your clinic_user MySQL password"
+```
+
+Keep the password out of source files. If this repository previously contained a real database password, change that password in MySQL before using the shared repository.
+
+Create at least three test patients through the registration page: one without insurance, one with `BASIC`, and one with `GOLD`. Do not insert patient rows directly in SQL because registration hashes each password.
 
 ## Running the Microservices
 
 The system contains five independent Flask services.
 
-Install the required Python packages:
-
-```bash
-pip install flask mysql-connector-python requests werkzeug
-```
-
-Run each service from its own directory:
+Install each service's dependencies and run it from its own directory:
 
 | Service | Port | Command |
 |---|---:|---|
@@ -95,12 +99,13 @@ Run each service from its own directory:
 
 Example:
 
-```bash
-cd Services/doctor
+```powershell
+cd medibook-15\Services\doctor
+pip install -r requirements.txt
 python app.py
 ```
 
-Repeat for the other services.
+Repeat in a separate terminal for the other service directories. Set `MEDIBOOK_DB_PASSWORD` in each terminal before starting its service.
 
 ### Health Checks
 
@@ -119,8 +124,8 @@ Each service should return a healthy status.
 1. Make sure all five microservices and MySQL are running.
 2. Navigate to the web application directory:
 
-```bash
-cd webapp
+```powershell
+cd medibook-15\webapp
 ```
 
 3. Build the application using Maven:
@@ -132,7 +137,7 @@ mvn clean package
 4. Copy the generated WAR file:
 
 ```text
-webapp/target/medibook.war
+target/medibook.war
 ```
 
 to the Tomcat `webapps` directory.
@@ -154,13 +159,30 @@ http://localhost:8080/medibook/
 - Generating invoices.
 - Sending booking notifications through Email and SMS logging.
 - Displaying the booking confirmation and payment breakdown.
+- Viewing and cancelling a patient's confirmed appointments.
+- Viewing appointments by doctor and date, and marking confirmed visits completed.
+
+## Phase 3: End-to-End Flow
+
+The web application routes backend calls through Servlets. After signing in, patients can use **My Appointments** to review or cancel a confirmed appointment. A cancelled slot is released for another booking. The **Doctor Dashboard** lets a user select a doctor and date, see patient names and appointment details, and mark a confirmed visit completed.
+
+For team 15, the clinic name is `MediBook-15`, the booking fee is EGP 35, and the loyalty discount applies after 3 completed visits.
+
+To demonstrate the full flow:
+
+1. Start MySQL, load `medibook-15/DataBase/Schema.sql` and `sampledata.sql`, then set `MEDIBOOK_DB_PASSWORD` in each service terminal.
+2. Start all five Flask services and confirm their `/health` endpoints return `UP`.
+3. Build and deploy the WAR to Tomcat, then register or sign in to the web app.
+4. Book an available slot, check the confirmation and invoice, cancel the appointment from **My Appointments**, then book the released slot again.
+5. Open **Doctor Dashboard**, select that doctor and date, and mark the confirmed appointment completed. Confirm the patient visit count and notification log in MySQL.
+6. For the unavailable-service demonstration, stop a dependent service and repeat its related action. The caller should return a JSON `503` response or show the friendly error page.
 
 ## API Testing
 
 The Postman collection is available in:
 
 ```text
-postman/medibook-T.postman_collection.json
+medibook-15/postman/medibook-T.postman_collection.json
 ```
 
 Import this collection into Postman to test the available service endpoints.

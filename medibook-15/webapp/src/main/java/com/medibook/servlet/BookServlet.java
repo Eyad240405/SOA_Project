@@ -32,7 +32,7 @@ public class BookServlet extends HttpServlet {
         request.setAttribute("reason", "");
 
         if (!loadBookingData(request, patientId, doctorId, slotId)) {
-            request.getRequestDispatcher("/book.jsp").forward(request, response);
+            forwardError(request, response, String.valueOf(request.getAttribute("errorMessage")));
             return;
         }
 
@@ -59,20 +59,26 @@ public class BookServlet extends HttpServlet {
 
         if (reason == null || reason.trim().isEmpty()) {
             request.setAttribute("errorMessage", "Please enter the reason for your visit.");
-            loadBookingData(request, patientId, doctorId, slotId);
+            if (!loadBookingData(request, patientId, doctorId, slotId)) {
+                forwardError(request, response, String.valueOf(request.getAttribute("errorMessage")));
+                return;
+            }
             request.getRequestDispatcher("/book.jsp").forward(request, response);
             return;
         }
 
         if (reason.trim().length() > 255) {
             request.setAttribute("errorMessage", "The reason must not exceed 255 characters.");
-            loadBookingData(request, patientId, doctorId, slotId);
+            if (!loadBookingData(request, patientId, doctorId, slotId)) {
+                forwardError(request, response, String.valueOf(request.getAttribute("errorMessage")));
+                return;
+            }
             request.getRequestDispatcher("/book.jsp").forward(request, response);
             return;
         }
 
         if (!loadBookingData(request, patientId, doctorId, slotId)) {
-            request.getRequestDispatcher("/book.jsp").forward(request, response);
+            forwardError(request, response, String.valueOf(request.getAttribute("errorMessage")));
             return;
         }
 
@@ -89,8 +95,7 @@ public class BookServlet extends HttpServlet {
             );
 
             if (result.statusCode() != 201) {
-                request.setAttribute("errorMessage", extractErrorMessage(result));
-                request.getRequestDispatcher("/book.jsp").forward(request, response);
+                forwardError(request, response, extractErrorMessage(result));
                 return;
             }
 
@@ -104,8 +109,7 @@ public class BookServlet extends HttpServlet {
             request.getRequestDispatcher("/confirmation.jsp").forward(request, response);
 
         } catch (Exception e) {
-            request.setAttribute("errorMessage", "Unable to complete the booking. Please try again.");
-            request.getRequestDispatcher("/book.jsp").forward(request, response);
+            forwardError(request, response, "Unable to complete the booking. Please try again.");
         }
     }
 
@@ -141,7 +145,7 @@ public class BookServlet extends HttpServlet {
             );
 
             if (doctorsResponse.statusCode() != 200) {
-                request.setAttribute("errorMessage", "Could not load doctors.");
+                request.setAttribute("errorMessage", extractErrorMessage(doctorsResponse));
                 return false;
             }
 
@@ -168,7 +172,7 @@ public class BookServlet extends HttpServlet {
             );
 
             if (slotsResponse.statusCode() != 200) {
-                request.setAttribute("errorMessage", "Could not load appointment slots.");
+                request.setAttribute("errorMessage", extractErrorMessage(slotsResponse));
                 return false;
             }
 
@@ -233,5 +237,11 @@ public class BookServlet extends HttpServlet {
         } catch (Exception e) {
             return "Request failed with status code " + result.statusCode() + ".";
         }
+    }
+
+    private void forwardError(HttpServletRequest request, HttpServletResponse response, String message)
+            throws ServletException, IOException {
+        request.setAttribute("errorMessage", message);
+        request.getRequestDispatcher("/error.jsp").forward(request, response);
     }
 }

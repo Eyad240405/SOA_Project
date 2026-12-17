@@ -54,6 +54,10 @@
             <strong><%= session.getAttribute("patient_name") %></strong>
             (ID: <%= session.getAttribute("patient_id") %>)
         </p>
+        <nav>
+            <a href="<%= request.getContextPath() %>/appointments">My Appointments</a>
+            <a href="<%= request.getContextPath() %>/doctor-dashboard">Doctor Dashboard</a>
+        </nav>
     <% } %>
 
     <% if (request.getAttribute("errorMessage") != null) { %>

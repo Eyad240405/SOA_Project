@@ -55,15 +55,13 @@ public class LoginServlet extends HttpServlet {
                 return;
             } catch (JSONException e) {
                 req.setAttribute("errorMessage", "Unexpected login response format from Patient service.");
-                req.setAttribute("email", email);
-                req.getRequestDispatcher("/login.jsp").forward(req, resp);
+                req.getRequestDispatcher("/error.jsp").forward(req, resp);
                 return;
             }
         }
 
         req.setAttribute("errorMessage", extractErrorMessage(apiResp.body(), apiResp.statusCode()));
-        req.setAttribute("email", email);
-        req.getRequestDispatcher("/login.jsp").forward(req, resp);
+        req.getRequestDispatcher("/error.jsp").forward(req, resp);
     }
 
     private static String extractErrorMessage(String body, int statusCode) {

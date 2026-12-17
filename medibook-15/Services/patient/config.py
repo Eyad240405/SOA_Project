@@ -1,10 +1,12 @@
-﻿T = 15
+import os
+
+T = 15
 PORT = 5004
 
 DB_CONFIG = {
     "host": "localhost",
     "user": "clinic_user",
-    "password": "habiba@mahmoud45",
+    "password": os.environ.get("MEDIBOOK_DB_PASSWORD", ""),
     "database": "clinic_system",
 }
 

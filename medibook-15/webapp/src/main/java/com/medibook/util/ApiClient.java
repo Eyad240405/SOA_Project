@@ -42,20 +42,25 @@ public final class ApiClient {
         return send(request);
     }
 
+    public static ApiResponse put(String url) {
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(url))
+                .timeout(Duration.ofSeconds(AppConfig.REQUEST_TIMEOUT_SECONDS))
+                .header("Accept", "application/json")
+                .PUT(HttpRequest.BodyPublishers.noBody())
+                .build();
+        return send(request);
+    }
+
     private static ApiResponse send(HttpRequest request) {
         try {
             HttpResponse<String> response = CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
             return new ApiResponse(response.statusCode(), response.body());
         } catch (IOException e) {
-            return new ApiResponse(503, "{\"error\":{\"code\":\"SERVICE_UNAVAILABLE\",\"message\":\"Unable to reach backend service: " + escapeJson(e.getMessage()) + "\"}}");
+            return new ApiResponse(503, "{\"error\":{\"code\":\"SERVICE_UNAVAILABLE\",\"message\":\"This service is temporarily unavailable, please try again\"}}");
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return new ApiResponse(503, "{\"error\":{\"code\":\"SERVICE_UNAVAILABLE\",\"message\":\"Request interrupted\"}}");
+            return new ApiResponse(503, "{\"error\":{\"code\":\"SERVICE_UNAVAILABLE\",\"message\":\"This service is temporarily unavailable, please try again\"}}");
         }
-    }
-
-    private static String escapeJson(String s) {
-        if (s == null) return "";
-        return s.replace("\\", "\\\\").replace("\"", "\\\"");
     }
 }

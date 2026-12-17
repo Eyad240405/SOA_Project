@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "MediBook-15 API Collection",
-    "description": "Phase 2 API collection for the five MediBook services. Includes one request for each implemented endpoint. Use the collection variables to configure local service URLs and sample IDs. Error scenarios are documented in each request description and can be tested by changing the path/body/query as described.",
+    "description": "Phase 3 collection for the MediBook services. Includes health checks, the Phase 1 and 2 APIs, patient appointment history, appointment cancellation and completion, and the doctor/date dashboard query. Each request documents its expected response and key error cases.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -44,6 +44,10 @@
     {
       "key": "plan_code",
       "value": "REPLACE_WITH_VALID_PLAN_CODE"
+    },
+    {
+      "key": "appointment_date",
+      "value": "2026-12-27"
     }
   ],
   "item": [
@@ -125,6 +129,16 @@
             "header": [],
             "description": "Expected: 200. Error case: use a non-existing patient ID to get 404. This request changes completed_visits.",
             "url": "{{patient_url}}/api/patients/{{patient_id}}/visits"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Patient Appointment History",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Expected: 200 with patient profile and appointment list. Error cases: unknown patient (404); stop Appointment Service and retry (503).",
+            "url": "{{patient_url}}/api/patients/{{patient_id}}/appointments"
           },
           "response": []
         }
@@ -259,6 +273,36 @@
                 }
               }
             }
+          },
+          "response": []
+        },
+        {
+          "name": "List Doctor Appointments by Date",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Expected: 200 with appointments on that doctor/date and patient names. Error cases: omit both IDs (400); malformed doctor_id or date (400); stop Doctor or Patient Service (503).",
+            "url": "{{appointment_url}}/api/appointments?doctor_id={{doctor_id}}&date={{appointment_date}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Cancel Appointment",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "description": "Expected: 200 and CANCELLED status; the slot is released and invoice cancelled. Error cases: unknown appointment (404); already cancelled/completed (409 INVALID_STATUS); stop Doctor or Billing Service (503). Use only a test appointment.",
+            "url": "{{appointment_url}}/api/appointments/{{appointment_id}}/cancel"
+          },
+          "response": []
+        },
+        {
+          "name": "Complete Appointment",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "description": "Expected: 200 and COMPLETED status; completed_visits increases by one and a completion notification is attempted. Error cases: unknown appointment (404); already cancelled/completed (409 INVALID_STATUS); stop Patient Service (503). Use only a test appointment.",
+            "url": "{{appointment_url}}/api/appointments/{{appointment_id}}/complete"
           },
           "response": []
         }

@@ -1,4 +1,6 @@
-﻿T=15
+import os
+
+T=15
 CLINIC_NAME = f"MediBook-{T}"
 BOOKING_FEE = 20 + T
 LOYALTY_THRESHOLD = 3 + (T % 3)
@@ -8,7 +10,7 @@ PORT = 5005
 DB = {
     "host": "localhost",
     "user": "clinic_user",
-    "password": "",
+    "password": os.environ.get("MEDIBOOK_DB_PASSWORD", ""),
     "database": "clinic_system",
 }
 
