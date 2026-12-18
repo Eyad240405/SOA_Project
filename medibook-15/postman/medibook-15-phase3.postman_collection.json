@@ -1,0 +1,1225 @@
+﻿{
+    "info":  {
+                 "name":  "MediBook-15 API Collection",
+                 "description":  "Phase 3 collection for the MediBook services. Includes health checks, the Phase 1 and 2 APIs, patient appointment history, appointment cancellation and completion, and the doctor/date dashboard query. Each request documents its expected response and key error cases.",
+                 "schema":  "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+             },
+    "variable":  [
+                     {
+                         "key":  "patient_url",
+                         "value":  "http://localhost:5004"
+                     },
+                     {
+                         "key":  "doctor_url",
+                         "value":  "http://localhost:5002"
+                     },
+                     {
+                         "key":  "appointment_url",
+                         "value":  "http://localhost:5001"
+                     },
+                     {
+                         "key":  "billing_url",
+                         "value":  "http://localhost:5003"
+                     },
+                     {
+                         "key":  "notification_url",
+                         "value":  "http://localhost:5005"
+                     },
+                     {
+                         "key":  "patient_id",
+                         "value":  "2"
+                     },
+                     {
+                         "key":  "doctor_id",
+                         "value":  "3"
+                     },
+                     {
+                         "key":  "slot_id",
+                         "value":  "9"
+                     },
+                     {
+                         "key":  "appointment_id",
+                         "value":  "2"
+                     },
+                     {
+                         "key":  "plan_code",
+                         "value":  "BASIC"
+                     },
+                     {
+                         "key":  "appointment_date",
+                         "value":  "2026-12-27"
+                     }
+                 ],
+    "item":  [
+                 {
+                     "name":  "Patient Service",
+                     "item":  [
+                                  {
+                                      "name":  "Health",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "description":  "Expected: 200. Error check: stop Patient Service and retry; service will be unreachable.",
+                                                      "url":  "{{patient_url}}/health"
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\"Response time is below 5 seconds\", function () {",
+                                                                                    "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "pm.test(\"HTTP response is successful\", function () {",
+                                                                                    "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "if ((pm.response.headers.get(\"Content-Type\") || \"\").includes(\"application/json\")) {",
+                                                                                    "    pm.test(\"Response is valid JSON\", function () {",
+                                                                                    "        pm.response.to.be.json;",
+                                                                                    "    });",
+                                                                                    "}"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   },
+                                                        "listen":  "test"
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "Register Patient",
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     }
+                                                                 ],
+                                                      "description":  "Expected: 201. Error cases: missing name/email, invalid phone (must be 11 digits starting 01), password shorter than 6 (400); duplicate email (409); invalid insurance plan (400); Billing unavailable (503). Use a unique email for each successful run.",
+                                                      "url":  "{{patient_url}}/api/patients/register",
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\n  \"name\": \"Postman Test Patient\",\n  \"email\": \"postman.test@example.com\",\n  \"phone\": \"01012345678\",\n  \"password\": \"secret123\",\n  \"insurance_plan_code\": null\n}",
+                                                                   "options":  {
+                                                                                   "raw":  {
+                                                                                               "language":  "json"
+                                                                                           }
+                                                                               }
+                                                               }
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\"Response time is below 5 seconds\", function () {",
+                                                                                    "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "pm.test(\"HTTP response is successful\", function () {",
+                                                                                    "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "if ((pm.response.headers.get(\"Content-Type\") || \"\").includes(\"application/json\")) {",
+                                                                                    "    pm.test(\"Response is valid JSON\", function () {",
+                                                                                    "        pm.response.to.be.json;",
+                                                                                    "    });",
+                                                                                    "}"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   },
+                                                        "listen":  "test"
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "Login Patient",
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     }
+                                                                 ],
+                                                      "description":  "Expected: 200. Error cases: missing credentials (400); wrong email/password (401). Use credentials of an existing patient.",
+                                                      "url":  "{{patient_url}}/api/patients/login",
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\n  \"email\": \"postman.test@example.com\",\n  \"password\": \"secret123\"\n}",
+                                                                   "options":  {
+                                                                                   "raw":  {
+                                                                                               "language":  "json"
+                                                                                           }
+                                                                               }
+                                                               }
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\"Response time is below 5 seconds\", function () {",
+                                                                                    "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "pm.test(\"HTTP response is successful\", function () {",
+                                                                                    "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "if ((pm.response.headers.get(\"Content-Type\") || \"\").includes(\"application/json\")) {",
+                                                                                    "    pm.test(\"Response is valid JSON\", function () {",
+                                                                                    "        pm.response.to.be.json;",
+                                                                                    "    });",
+                                                                                    "}"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   },
+                                                        "listen":  "test"
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "Get Patient",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "description":  "Expected: 200. Error case: use a non-existing positive patient ID to get 404.",
+                                                      "url":  "{{patient_url}}/api/patients/{{patient_id}}"
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\"Response time is below 5 seconds\", function () {",
+                                                                                    "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "pm.test(\"HTTP response is successful\", function () {",
+                                                                                    "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "if ((pm.response.headers.get(\"Content-Type\") || \"\").includes(\"application/json\")) {",
+                                                                                    "    pm.test(\"Response is valid JSON\", function () {",
+                                                                                    "        pm.response.to.be.json;",
+                                                                                    "    });",
+                                                                                    "}"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   },
+                                                        "listen":  "test"
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "Add Completed Visit",
+                                      "request":  {
+                                                      "method":  "PUT",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "description":  "Expected: 200. Error case: use a non-existing patient ID to get 404. This request changes completed_visits.",
+                                                      "url":  "{{patient_url}}/api/patients/{{patient_id}}/visits"
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\"Response time is below 5 seconds\", function () {",
+                                                                                    "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "pm.test(\"HTTP response is successful\", function () {",
+                                                                                    "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "if ((pm.response.headers.get(\"Content-Type\") || \"\").includes(\"application/json\")) {",
+                                                                                    "    pm.test(\"Response is valid JSON\", function () {",
+                                                                                    "        pm.response.to.be.json;",
+                                                                                    "    });",
+                                                                                    "}"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   },
+                                                        "listen":  "test"
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "Get Patient Appointment History",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "description":  "Expected: 200 with patient profile and appointment list. Error cases: unknown patient (404); stop Appointment Service and retry (503).",
+                                                      "url":  "{{patient_url}}/api/patients/{{patient_id}}/appointments"
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\"Response time is below 5 seconds\", function () {",
+                                                                                    "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "pm.test(\"HTTP response is successful\", function () {",
+                                                                                    "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "if ((pm.response.headers.get(\"Content-Type\") || \"\").includes(\"application/json\")) {",
+                                                                                    "    pm.test(\"Response is valid JSON\", function () {",
+                                                                                    "        pm.response.to.be.json;",
+                                                                                    "    });",
+                                                                                    "}"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   },
+                                                        "listen":  "test"
+                                                    }
+                                                ]
+                                  }
+                              ]
+                 },
+                 {
+                     "name":  "Doctor Service",
+                     "item":  [
+                                  {
+                                      "name":  "Health",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "description":  "Expected: 200.",
+                                                      "url":  "{{doctor_url}}/health"
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\"Response time is below 5 seconds\", function () {",
+                                                                                    "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "pm.test(\"HTTP response is successful\", function () {",
+                                                                                    "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "if ((pm.response.headers.get(\"Content-Type\") || \"\").includes(\"application/json\")) {",
+                                                                                    "    pm.test(\"Response is valid JSON\", function () {",
+                                                                                    "        pm.response.to.be.json;",
+                                                                                    "    });",
+                                                                                    "}"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   },
+                                                        "listen":  "test"
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "List Doctors",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "description":  "Expected: 200. Optional query parameter: specialty. Error checks: try an unsupported HTTP method (405).",
+                                                      "url":  "{{doctor_url}}/api/doctors"
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\"Response time is below 5 seconds\", function () {",
+                                                                                    "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "pm.test(\"HTTP response is successful\", function () {",
+                                                                                    "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "if ((pm.response.headers.get(\"Content-Type\") || \"\").includes(\"application/json\")) {",
+                                                                                    "    pm.test(\"Response is valid JSON\", function () {",
+                                                                                    "        pm.response.to.be.json;",
+                                                                                    "    });",
+                                                                                    "}"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   },
+                                                        "listen":  "test"
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "Get Doctor",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "description":  "Expected: 200. Error case: use a non-existing doctor ID to get 404.",
+                                                      "url":  "{{doctor_url}}/api/doctors/{{doctor_id}}"
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\"Response time is below 5 seconds\", function () {",
+                                                                                    "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "pm.test(\"HTTP response is successful\", function () {",
+                                                                                    "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "if ((pm.response.headers.get(\"Content-Type\") || \"\").includes(\"application/json\")) {",
+                                                                                    "    pm.test(\"Response is valid JSON\", function () {",
+                                                                                    "        pm.response.to.be.json;",
+                                                                                    "    });",
+                                                                                    "}"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   },
+                                                        "listen":  "test"
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "List Available Doctor Slots",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "description":  "Expected: 200. Optional query parameter: date=YYYY-MM-DD. Error cases: invalid date format (400); non-existing doctor ID (404).",
+                                                      "url":  "{{doctor_url}}/api/doctors/{{doctor_id}}/slots"
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\"Response time is below 5 seconds\", function () {",
+                                                                                    "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "pm.test(\"HTTP response is successful\", function () {",
+                                                                                    "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "if ((pm.response.headers.get(\"Content-Type\") || \"\").includes(\"application/json\")) {",
+                                                                                    "    pm.test(\"Response is valid JSON\", function () {",
+                                                                                    "        pm.response.to.be.json;",
+                                                                                    "    });",
+                                                                                    "}"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   },
+                                                        "listen":  "test"
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "Get Slot",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "description":  "Expected: 200. Error case: use a non-existing slot ID to get 404.",
+                                                      "url":  "{{doctor_url}}/api/slots/{{slot_id}}"
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\"Response time is below 5 seconds\", function () {",
+                                                                                    "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "pm.test(\"HTTP response is successful\", function () {",
+                                                                                    "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "if ((pm.response.headers.get(\"Content-Type\") || \"\").includes(\"application/json\")) {",
+                                                                                    "    pm.test(\"Response is valid JSON\", function () {",
+                                                                                    "        pm.response.to.be.json;",
+                                                                                    "    });",
+                                                                                    "}"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   },
+                                                        "listen":  "test"
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "Reserve Slot",
+                                      "request":  {
+                                                      "method":  "PUT",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "description":  "Expected: 200 when slot is AVAILABLE. Error cases: missing slot (404); already booked slot (409 SLOT_NOT_AVAILABLE). This changes slot status.",
+                                                      "url":  "{{doctor_url}}/api/slots/{{slot_id}}/reserve"
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\"Response time is below 5 seconds\", function () {",
+                                                                                    "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "pm.test(\"HTTP response is successful\", function () {",
+                                                                                    "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "if ((pm.response.headers.get(\"Content-Type\") || \"\").includes(\"application/json\")) {",
+                                                                                    "    pm.test(\"Response is valid JSON\", function () {",
+                                                                                    "        pm.response.to.be.json;",
+                                                                                    "    });",
+                                                                                    "}"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   },
+                                                        "listen":  "test"
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "Release Slot",
+                                      "request":  {
+                                                      "method":  "PUT",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "description":  "Expected: 200 when slot is BOOKED. Error cases: missing slot (404); slot not BOOKED (409 INVALID_STATUS). This changes slot status.",
+                                                      "url":  "{{doctor_url}}/api/slots/{{slot_id}}/release"
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\"Response time is below 5 seconds\", function () {",
+                                                                                    "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "pm.test(\"HTTP response is successful\", function () {",
+                                                                                    "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "if ((pm.response.headers.get(\"Content-Type\") || \"\").includes(\"application/json\")) {",
+                                                                                    "    pm.test(\"Response is valid JSON\", function () {",
+                                                                                    "        pm.response.to.be.json;",
+                                                                                    "    });",
+                                                                                    "}"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   },
+                                                        "listen":  "test"
+                                                    }
+                                                ]
+                                  }
+                              ]
+                 },
+                 {
+                     "name":  "Appointment Service",
+                     "item":  [
+                                  {
+                                      "name":  "Health",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "description":  "Expected: 200.",
+                                                      "url":  "{{appointment_url}}/health"
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\"Response time is below 5 seconds\", function () {",
+                                                                                    "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "pm.test(\"HTTP response is successful\", function () {",
+                                                                                    "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "if ((pm.response.headers.get(\"Content-Type\") || \"\").includes(\"application/json\")) {",
+                                                                                    "    pm.test(\"Response is valid JSON\", function () {",
+                                                                                    "        pm.response.to.be.json;",
+                                                                                    "    });",
+                                                                                    "}"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   },
+                                                        "listen":  "test"
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "Get Appointment",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "description":  "Expected: 200. Error case: use a non-existing appointment ID to get 404.",
+                                                      "url":  "{{appointment_url}}/api/appointments/{{appointment_id}}"
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\"Response time is below 5 seconds\", function () {",
+                                                                                    "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "pm.test(\"HTTP response is successful\", function () {",
+                                                                                    "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "if ((pm.response.headers.get(\"Content-Type\") || \"\").includes(\"application/json\")) {",
+                                                                                    "    pm.test(\"Response is valid JSON\", function () {",
+                                                                                    "        pm.response.to.be.json;",
+                                                                                    "    });",
+                                                                                    "}"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   },
+                                                        "listen":  "test"
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "List Patient Appointments",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "description":  "Expected: 200. Error cases: omit patient_id, use zero or non-numeric value (400).",
+                                                      "url":  "{{appointment_url}}/api/appointments?patient_id={{patient_id}}"
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\"Response time is below 5 seconds\", function () {",
+                                                                                    "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "pm.test(\"HTTP response is successful\", function () {",
+                                                                                    "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "if ((pm.response.headers.get(\"Content-Type\") || \"\").includes(\"application/json\")) {",
+                                                                                    "    pm.test(\"Response is valid JSON\", function () {",
+                                                                                    "        pm.response.to.be.json;",
+                                                                                    "    });",
+                                                                                    "}"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   },
+                                                        "listen":  "test"
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "Book Appointment",
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     }
+                                                                 ],
+                                                      "description":  "Expected: 201 with CONFIRMED status, invoice details and notification status. Error cases: missing/invalid fields (400); patient or slot not found (404); slot belongs to another doctor (400); already booked slot (409); dependent service unavailable or Billing failure (503). Use a currently AVAILABLE slot; successful booking reserves it and creates an invoice and notifications.",
+                                                      "url":  "{{appointment_url}}/api/appointments/book",
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\n  \"patient_id\": 2,\n  \"doctor_id\": 3,\n  \"slot_id\": 9,\n  \"reason\": \"General consultation\"\n}",
+                                                                   "options":  {
+                                                                                   "raw":  {
+                                                                                               "language":  "json"
+                                                                                           }
+                                                                               }
+                                                               }
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\"Response time is below 5 seconds\", function () {",
+                                                                                    "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "pm.test(\"HTTP response is successful\", function () {",
+                                                                                    "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "if ((pm.response.headers.get(\"Content-Type\") || \"\").includes(\"application/json\")) {",
+                                                                                    "    pm.test(\"Response is valid JSON\", function () {",
+                                                                                    "        pm.response.to.be.json;",
+                                                                                    "    });",
+                                                                                    "}"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   },
+                                                        "listen":  "test"
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "List Doctor Appointments by Date",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "description":  "Expected: 200 with appointments on that doctor/date and patient names. Error cases: omit both IDs (400); malformed doctor_id or date (400); stop Doctor or Patient Service (503).",
+                                                      "url":  "{{appointment_url}}/api/appointments?doctor_id={{doctor_id}}\u0026date={{appointment_date}}"
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\"Response time is below 5 seconds\", function () {",
+                                                                                    "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "pm.test(\"HTTP response is successful\", function () {",
+                                                                                    "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "if ((pm.response.headers.get(\"Content-Type\") || \"\").includes(\"application/json\")) {",
+                                                                                    "    pm.test(\"Response is valid JSON\", function () {",
+                                                                                    "        pm.response.to.be.json;",
+                                                                                    "    });",
+                                                                                    "}"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   },
+                                                        "listen":  "test"
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "Cancel Appointment",
+                                      "request":  {
+                                                      "method":  "PUT",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "description":  "Expected: 200 and CANCELLED status; the slot is released and invoice cancelled. Error cases: unknown appointment (404); already cancelled/completed (409 INVALID_STATUS); stop Doctor or Billing Service (503). Use only a test appointment.",
+                                                      "url":  "{{appointment_url}}/api/appointments/{{appointment_id}}/cancel"
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\"Response time is below 5 seconds\", function () {",
+                                                                                    "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "pm.test(\"HTTP response is successful\", function () {",
+                                                                                    "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "if ((pm.response.headers.get(\"Content-Type\") || \"\").includes(\"application/json\")) {",
+                                                                                    "    pm.test(\"Response is valid JSON\", function () {",
+                                                                                    "        pm.response.to.be.json;",
+                                                                                    "    });",
+                                                                                    "}"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   },
+                                                        "listen":  "test"
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "Complete Appointment",
+                                      "request":  {
+                                                      "method":  "PUT",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "description":  "Expected: 200 and COMPLETED status; completed_visits increases by one and a completion notification is attempted. Error cases: unknown appointment (404); already cancelled/completed (409 INVALID_STATUS); stop Patient Service (503). Use only a test appointment.",
+                                                      "url":  "{{appointment_url}}/api/appointments/{{appointment_id}}/complete"
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\"Response time is below 5 seconds\", function () {",
+                                                                                    "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "pm.test(\"HTTP response is successful\", function () {",
+                                                                                    "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "if ((pm.response.headers.get(\"Content-Type\") || \"\").includes(\"application/json\")) {",
+                                                                                    "    pm.test(\"Response is valid JSON\", function () {",
+                                                                                    "        pm.response.to.be.json;",
+                                                                                    "    });",
+                                                                                    "}"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   },
+                                                        "listen":  "test"
+                                                    }
+                                                ]
+                                  }
+                              ]
+                 },
+                 {
+                     "name":  "Billing Service",
+                     "item":  [
+                                  {
+                                      "name":  "Health",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "description":  "Expected: 200.",
+                                                      "url":  "{{billing_url}}/health"
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\"Response time is below 5 seconds\", function () {",
+                                                                                    "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "pm.test(\"HTTP response is successful\", function () {",
+                                                                                    "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "if ((pm.response.headers.get(\"Content-Type\") || \"\").includes(\"application/json\")) {",
+                                                                                    "    pm.test(\"Response is valid JSON\", function () {",
+                                                                                    "        pm.response.to.be.json;",
+                                                                                    "    });",
+                                                                                    "}"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   },
+                                                        "listen":  "test"
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "Get Insurance Plan",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "description":  "Expected: 200. Error case: unknown plan code returns 404. Replace plan_code with an existing code from clinic_system.insurance_plans.",
+                                                      "url":  "{{billing_url}}/api/billing/plans/{{plan_code}}"
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\"Response time is below 5 seconds\", function () {",
+                                                                                    "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "pm.test(\"HTTP response is successful\", function () {",
+                                                                                    "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "if ((pm.response.headers.get(\"Content-Type\") || \"\").includes(\"application/json\")) {",
+                                                                                    "    pm.test(\"Response is valid JSON\", function () {",
+                                                                                    "        pm.response.to.be.json;",
+                                                                                    "    });",
+                                                                                    "}"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   },
+                                                        "listen":  "test"
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "Get Billing Quote",
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     }
+                                                                 ],
+                                                      "description":  "Expected: 200 with quote breakdown. Error cases: invalid/missing patient_id or doctor_id (400).",
+                                                      "url":  "{{billing_url}}/api/billing/quote",
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\n  \"patient_id\": 2,\n  \"doctor_id\": 3\n}",
+                                                                   "options":  {
+                                                                                   "raw":  {
+                                                                                               "language":  "json"
+                                                                                           }
+                                                                               }
+                                                               }
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\"Response time is below 5 seconds\", function () {",
+                                                                                    "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "pm.test(\"HTTP response is successful\", function () {",
+                                                                                    "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "if ((pm.response.headers.get(\"Content-Type\") || \"\").includes(\"application/json\")) {",
+                                                                                    "    pm.test(\"Response is valid JSON\", function () {",
+                                                                                    "        pm.response.to.be.json;",
+                                                                                    "    });",
+                                                                                    "}"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   },
+                                                        "listen":  "test"
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "Create Invoice",
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     }
+                                                                 ],
+                                                      "description":  "Expected: 201 or the status implemented by the service when creating an invoice. Error cases: invalid/missing IDs (400), unknown related records (service-specific error). Normally Appointment Service creates the invoice during booking; avoid creating duplicate invoices for the same appointment.",
+                                                      "url":  "{{billing_url}}/api/billing/invoices",
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\n  \"appointment_id\": 2,\n  \"patient_id\": 2,\n  \"doctor_id\": 3\n}",
+                                                                   "options":  {
+                                                                                   "raw":  {
+                                                                                               "language":  "json"
+                                                                                           }
+                                                                               }
+                                                               }
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\"Response time is below 5 seconds\", function () {",
+                                                                                    "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "pm.test(\"HTTP response is successful\", function () {",
+                                                                                    "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "if ((pm.response.headers.get(\"Content-Type\") || \"\").includes(\"application/json\")) {",
+                                                                                    "    pm.test(\"Response is valid JSON\", function () {",
+                                                                                    "        pm.response.to.be.json;",
+                                                                                    "    });",
+                                                                                    "}"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   },
+                                                        "listen":  "test"
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "Get Invoice",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "description":  "Expected: 200. Error case: appointment with no invoice returns 404.",
+                                                      "url":  "{{billing_url}}/api/billing/invoices/{{appointment_id}}"
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\"Response time is below 5 seconds\", function () {",
+                                                                                    "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "pm.test(\"HTTP response is successful\", function () {",
+                                                                                    "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "if ((pm.response.headers.get(\"Content-Type\") || \"\").includes(\"application/json\")) {",
+                                                                                    "    pm.test(\"Response is valid JSON\", function () {",
+                                                                                    "        pm.response.to.be.json;",
+                                                                                    "    });",
+                                                                                    "}"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   },
+                                                        "listen":  "test"
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "Cancel Invoice",
+                                      "request":  {
+                                                      "method":  "PUT",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "description":  "Changes an ISSUED invoice to CANCELLED. Use only a test invoice. Error cases: invoice not found (404); invoice not in ISSUED status (service-specific response).",
+                                                      "url":  "{{billing_url}}/api/billing/invoices/{{appointment_id}}/cancel"
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\"Response time is below 5 seconds\", function () {",
+                                                                                    "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "pm.test(\"HTTP response is successful\", function () {",
+                                                                                    "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "if ((pm.response.headers.get(\"Content-Type\") || \"\").includes(\"application/json\")) {",
+                                                                                    "    pm.test(\"Response is valid JSON\", function () {",
+                                                                                    "        pm.response.to.be.json;",
+                                                                                    "    });",
+                                                                                    "}"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   },
+                                                        "listen":  "test"
+                                                    }
+                                                ]
+                                  }
+                              ]
+                 },
+                 {
+                     "name":  "Notification Service",
+                     "item":  [
+                                  {
+                                      "name":  "Health",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "description":  "Expected: 200.",
+                                                      "url":  "{{notification_url}}/health"
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\"Response time is below 5 seconds\", function () {",
+                                                                                    "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "pm.test(\"HTTP response is successful\", function () {",
+                                                                                    "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "if ((pm.response.headers.get(\"Content-Type\") || \"\").includes(\"application/json\")) {",
+                                                                                    "    pm.test(\"Response is valid JSON\", function () {",
+                                                                                    "        pm.response.to.be.json;",
+                                                                                    "    });",
+                                                                                    "}"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   },
+                                                        "listen":  "test"
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "Send Notification",
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     }
+                                                                 ],
+                                                      "description":  "Expected: 201 with logged=2. Error cases: invalid appointment_id (400); unsupported type (400); appointment/dependent resource not found (404); dependent service unavailable (503). Valid types: CONFIRMED, CANCELLED, COMPLETED, RESCHEDULED. Creates EMAIL and SMS log rows; repeated calls create additional rows.",
+                                                      "url":  "{{notification_url}}/api/notifications/send",
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\n  \"appointment_id\": 2,\n  \"type\": \"CONFIRMED\"\n}",
+                                                                   "options":  {
+                                                                                   "raw":  {
+                                                                                               "language":  "json"
+                                                                                           }
+                                                                               }
+                                                               }
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\"Response time is below 5 seconds\", function () {",
+                                                                                    "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "pm.test(\"HTTP response is successful\", function () {",
+                                                                                    "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "if ((pm.response.headers.get(\"Content-Type\") || \"\").includes(\"application/json\")) {",
+                                                                                    "    pm.test(\"Response is valid JSON\", function () {",
+                                                                                    "        pm.response.to.be.json;",
+                                                                                    "    });",
+                                                                                    "}"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   },
+                                                        "listen":  "test"
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "List Patient Notifications",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "description":  "Expected: 200. Error cases: missing, zero or non-numeric patient_id (400).",
+                                                      "url":  "{{notification_url}}/api/notifications?patient_id={{patient_id}}"
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\"Response time is below 5 seconds\", function () {",
+                                                                                    "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "pm.test(\"HTTP response is successful\", function () {",
+                                                                                    "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                                                                                    "});",
+                                                                                    "",
+                                                                                    "if ((pm.response.headers.get(\"Content-Type\") || \"\").includes(\"application/json\")) {",
+                                                                                    "    pm.test(\"Response is valid JSON\", function () {",
+                                                                                    "        pm.response.to.be.json;",
+                                                                                    "    });",
+                                                                                    "}"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   },
+                                                        "listen":  "test"
+                                                    }
+                                                ]
+                                  }
+                              ]
+                 }
+             ]
+}
