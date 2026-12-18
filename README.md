@@ -162,7 +162,7 @@ http://localhost:8080/medibook/
 - Viewing and cancelling a patient's confirmed appointments.
 - Viewing appointments by doctor and date, and marking confirmed visits completed.
 
-## Phase 3: End-to-End Flow
+## End-to-End Flow
 
 The web application routes backend calls through Servlets. After signing in, patients can use **My Appointments** to review or cancel a confirmed appointment. A cancelled slot is released for another booking. The **Doctor Dashboard** lets a user select a doctor and date, see patient names and appointment details, and mark a confirmed visit completed.
 
